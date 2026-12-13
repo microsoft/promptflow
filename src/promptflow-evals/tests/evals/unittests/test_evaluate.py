@@ -308,6 +308,23 @@ class TestEvaluate:
             assert "else2" in new_data_df.columns
             assert new_data_df["else2"][0] == "Another column 1"
 
+    def test_validate_and_load_data_utf8_sig(self, tmp_path):
+        from promptflow.evals.evaluate._evaluate import _validate_and_load_data
+
+        jsonl_path = tmp_path / "bom_data.jsonl"
+        jsonl_path.write_text('{"question": "hello", "answer": "world"}\n', encoding="utf-8-sig")
+
+        df = _validate_and_load_data(
+            data=str(jsonl_path),
+            evaluators={"e": lambda **kw: kw},
+            target=None,
+            output_path=None,
+            azure_ai_project=None,
+            evaluation_name=None,
+        )
+        assert df["question"][0] == "hello"
+        assert df["answer"][0] == "world"
+
     def test_evaluate_invalid_evaluator_config(self, mock_model_config, evaluate_test_data_jsonl_file):
         # Invalid source reference
         with pytest.raises(ValueError) as exc_info:
