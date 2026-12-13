@@ -119,3 +119,26 @@ async def test_async_generator_type():
     assert isinstance(proxy, AsyncIterator), "proxy should be an instance of AsyncIterator"
     # AsyncGeneratorProxy is not a subclass of AsyncGeneratorType
     assert not isinstance(proxy, AsyncGeneratorType), "proxy should not be an instance of AsyncGeneratorType"
+
+
+@pytest.mark.asyncio
+async def test_traced_async_iterator_picklable():
+    import pickle
+    from opentelemetry import trace
+    from promptflow.tracing._trace import TracedAsyncIterator
+
+    tracer = trace.get_tracer(__name__)
+    with tracer.start_as_current_span("test_span") as span:
+        proxy = TracedAsyncIterator(span, {}, async_generator(), None)
+        items = [item async for item in proxy]
+        assert items == [0, 1, 2]
+
+        restored = pickle.loads(pickle.dumps(proxy))
+        assert isinstance(restored, AsyncIteratorProxy)
+        assert restored.items == [0, 1, 2]
+
+    sync_proxy = IteratorProxy(iter(["a", "b"]))
+    assert list(sync_proxy) == ["a", "b"]
+    restored_sync = pickle.loads(pickle.dumps(sync_proxy))
+    assert isinstance(restored_sync, IteratorProxy)
+    assert restored_sync.items == ["a", "b"]
