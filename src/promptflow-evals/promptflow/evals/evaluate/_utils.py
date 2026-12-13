@@ -152,6 +152,27 @@ def _write_output(path, data_dict):
         json.dump(data_dict, f)
 
 
+def _extract_nested_column(source_df: pd.DataFrame, map_from_key: str):
+    """Extract a nested dict field when map_from_key uses dot notation against a dict column."""
+    parts = map_from_key.split(".")
+    for split_idx in range(len(parts) - 1, 0, -1):
+        base_col = ".".join(parts[:split_idx])
+        if base_col in source_df.columns and source_df[base_col].apply(lambda v: isinstance(v, dict)).any():
+            nested_keys = parts[split_idx:]
+
+            def _get_nested(val):
+                cur = val
+                for key in nested_keys:
+                    if isinstance(cur, dict) and key in cur:
+                        cur = cur[key]
+                    else:
+                        return None
+                return cur
+
+            return source_df[base_col].apply(_get_nested)
+    return None
+
+
 def _apply_column_mapping(source_df: pd.DataFrame, mapping_config: dict, inplace: bool = False) -> pd.DataFrame:
     """
     Apply column mapping to source_df based on mapping_config.
@@ -169,6 +190,7 @@ def _apply_column_mapping(source_df: pd.DataFrame, mapping_config: dict, inplace
 
     if mapping_config:
         column_mapping = {}
+        nested_columns = {}
         columns_to_drop = set()
         pattern_prefix = "data."
         run_outputs_prefix = "run.outputs."
@@ -182,6 +204,8 @@ def _apply_column_mapping(source_df: pd.DataFrame, mapping_config: dict, inplace
                 elif pattern.startswith(run_outputs_prefix):
                     # Target-generated columns always starts from .outputs.
                     map_from_key = f"{Prefixes.TSG_OUTPUTS}{pattern[len(run_outputs_prefix) :]}"
+                else:
+                    continue
                 # if we are not renaming anything, skip.
                 if map_from_key == map_to_key:
                     continue
@@ -189,13 +213,22 @@ def _apply_column_mapping(source_df: pd.DataFrame, mapping_config: dict, inplace
                 # to the drop list.
                 if map_to_key in source_df.columns:
                     columns_to_drop.add(map_to_key)
+                if map_from_key not in source_df.columns and "." in map_from_key:
+                    extracted = _extract_nested_column(source_df, map_from_key)
+                    if extracted is not None:
+                        nested_columns[map_to_key] = extracted
+                        continue
                 column_mapping[map_from_key] = map_to_key
         # If we map column to another one, which is already present in the data
         # set and the letter also needs to be mapped, we will not drop it, but map
         # instead.
         columns_to_drop = columns_to_drop - set(column_mapping.keys())
         result_df = source_df.drop(columns=columns_to_drop, inplace=inplace)
+        if result_df is None:
+            result_df = source_df
         result_df.rename(columns=column_mapping, inplace=True)
+        for map_to_key, series in nested_columns.items():
+            result_df[map_to_key] = series
 
     return result_df
 
