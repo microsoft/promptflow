@@ -308,6 +308,27 @@ class TestEvaluate:
             assert "else2" in new_data_df.columns
             assert new_data_df["else2"][0] == "Another column 1"
 
+    def test_apply_column_mapping_nested_dict(self):
+        data_df = pd.DataFrame(
+            [
+                {
+                    "query": "hello",
+                    "__outputs.outputs": {"outputA": "A", "nested": {"deep": "D"}},
+                }
+            ]
+        )
+        new_data_df = _apply_column_mapping(
+            data_df,
+            {
+                "question": "${data.query}",
+                "answer": "${run.outputs.outputs.outputA}",
+                "deep": "${run.outputs.outputs.nested.deep}",
+            },
+        )
+        assert new_data_df["question"][0] == "hello"
+        assert new_data_df["answer"][0] == "A"
+        assert new_data_df["deep"][0] == "D"
+
     def test_evaluate_invalid_evaluator_config(self, mock_model_config, evaluate_test_data_jsonl_file):
         # Invalid source reference
         with pytest.raises(ValueError) as exc_info:
