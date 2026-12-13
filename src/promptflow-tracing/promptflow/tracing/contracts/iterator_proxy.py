@@ -32,6 +32,15 @@ class IteratorProxy(ContextManagerProxy):
         """
         return self._items
 
+    @classmethod
+    def _from_items(cls, items: list[Any]) -> "IteratorProxy":
+        instance = cls(iter(items))
+        instance._items = list(items)
+        return instance
+
+    def __reduce__(self):
+        return (IteratorProxy._from_items, (self._items,))
+
 
 class AsyncIteratorProxy(ContextManagerProxy):
     """A proxy for an async iterator that can record all items that have been yielded."""
@@ -62,3 +71,16 @@ class AsyncIteratorProxy(ContextManagerProxy):
         :return: A list of yielded items.
         """
         return self._items
+
+    @classmethod
+    def _from_items(cls, items: list[Any]) -> "AsyncIteratorProxy":
+        async def _replay():
+            for item in items:
+                yield item
+
+        instance = cls(_replay())
+        instance._items = list(items)
+        return instance
+
+    def __reduce__(self):
+        return (AsyncIteratorProxy._from_items, (self._items,))
