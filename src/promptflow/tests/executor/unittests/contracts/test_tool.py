@@ -67,6 +67,8 @@ class TestValueType:
             (Secret("secret"), ValueType.SECRET),
             (PromptTemplate("prompt"), ValueType.PROMPT_TEMPLATE),
             (FilePath("file_path"), ValueType.FILE_PATH),
+            (Image(b"image"), ValueType.IMAGE),
+            (b"raw bytes", ValueType.OBJECT),
             (AssistantDefinition("model", "instructions", []), ValueType.ASSISTANT_DEFINITION),
         ],
     )
