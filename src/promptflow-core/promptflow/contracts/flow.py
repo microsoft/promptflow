@@ -353,7 +353,7 @@ class FlowParamDefinitionBase:
         """
         data = {}
         data["type"] = self.type.value
-        if self.default:
+        if self.default is not None:
             data["default"] = str(self.default)
         if self.description:
             data["description"] = self.description

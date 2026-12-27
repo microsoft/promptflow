@@ -269,7 +269,7 @@ class InputDefinition:
         data["type"] = [t.value for t in self.type]
         if len(self.type) == 1:
             data["type"] = self.type[0].value
-        if self.default:
+        if self.default is not None:
             data["default"] = str(self.default)
         if self.description:
             data["description"] = self.description

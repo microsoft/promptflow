@@ -22,7 +22,7 @@ def generate_input_field_schema(input: FlowInputDefinition) -> dict:
     field_schema = {"type": type_mapping[input.type]}
     if input.description:
         field_schema["description"] = input.description
-    if input.default:
+    if input.default is not None:
         field_schema["default"] = input.default
     if input.type == ValueType.OBJECT:
         field_schema["additionalProperties"] = {}
