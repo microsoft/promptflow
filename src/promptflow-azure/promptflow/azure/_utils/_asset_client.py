@@ -59,7 +59,7 @@ class AsyncAssetClient:
 
         error_msg_prefix = f"Failed to create asset for Run {run_id!r}"
         try:
-            async with httpx.AsyncClient(verify=False) as client:
+            async with httpx.AsyncClient() as client:
                 response = await client.post(url, headers=self._get_header(), json=payload)
                 if response.status_code == 401 or response.status_code == 403:
                     # if it's auth issue, raise auth error
