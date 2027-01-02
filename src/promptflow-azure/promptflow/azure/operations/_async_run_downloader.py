@@ -48,9 +48,9 @@ class AsyncRunDownloader:
         """Download the run results asynchronously."""
         error_msg_prefix = f"Failed to download run {self.run!r}"
         try:
-            # pass verify=False to client to disable SSL verification.
+            # TLS verification is enabled by default.
             # Source: https://github.com/encode/httpx/issues/1331
-            async with httpx.AsyncClient(verify=False) as client:
+            async with httpx.AsyncClient() as client:
                 tasks = [
                     # put async functions in tasks to run in coroutines
                     self._download_artifacts_and_snapshot(client),
