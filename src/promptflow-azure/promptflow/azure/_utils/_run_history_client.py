@@ -50,7 +50,7 @@ class AsyncRunHistoryClient:
         )
         error_msg_prefix = f"Failed to patch run history record for Run {run_id!r}"
         try:
-            async with httpx.AsyncClient(verify=False) as client:
+            async with httpx.AsyncClient() as client:
                 response = await client.patch(patch_url, headers=self._get_header(), json=payload)
                 if response.status_code == 401 or response.status_code == 403:
                     # if it's auth issue, raise auth error
